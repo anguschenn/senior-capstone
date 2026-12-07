@@ -104,8 +104,7 @@ class _AddSubscriptionSheetState extends State<_AddSubscriptionSheet> {
         sheetHeader(
           context,
           'Add a subscription',
-          'Pick the charge that’s actually a subscription. It tracks '
-              'right away — no need to wait for a second matching charge.',
+          'Pick the charge that’s actually a subscription.',
         ),
         TextField(
           key: const ValueKey('add-subscription-search'),

@@ -156,7 +156,6 @@ class SubscriptionsPage extends StatelessWidget {
                                           : c.muted,
                                     ),
                               ),
-                              tooltip: 'Remove subscription',
                               visualDensity: VisualDensity.compact,
                               onPressed: () =>
                                   _removeSubscription(context, sub),
@@ -199,8 +198,7 @@ class SubscriptionsPage extends StatelessWidget {
         title: const Text('Remove subscription?'),
         content: Text(
           '${sub.merchant} won’t be tracked as a subscription anymore. '
-          'It won’t come back automatically even if it’s detected again — '
-          'you can always add it back manually.',
+          'You can always add it back manually.',
         ),
         actions: [
           TextButton(
