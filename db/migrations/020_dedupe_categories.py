@@ -38,10 +38,9 @@ def normalize(name):
     return re.sub(r"\s+", " ", (name or "").strip().lower())
 
 
-def find_duplicate_groups():
-    categories = supabase.table("categories").select("id,user_id,name").execute().data
-    budgets = supabase.table("budgets").select("id,category_id,month_year").execute().data
-
+def group_duplicates(categories, budgets):
+    """Pure grouping/selection logic, kept separate from the network calls in
+    find_duplicate_groups so it can be unit tested without hitting Supabase."""
     months_by_category = defaultdict(set)
     for b in budgets:
         months_by_category[b["category_id"]].add(b["month_year"])
@@ -69,6 +68,12 @@ def find_duplicate_groups():
             }
         )
     return groups
+
+
+def find_duplicate_groups():
+    categories = supabase.table("categories").select("id,user_id,name").execute().data
+    budgets = supabase.table("budgets").select("id,category_id,month_year").execute().data
+    return group_duplicates(categories, budgets)
 
 
 def main():
