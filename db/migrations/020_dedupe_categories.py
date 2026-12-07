@@ -7,10 +7,13 @@ per row, so every category showed up twice.
 
 For each duplicate (user_id, normalized name) group, this keeps the row with
 the most budgets history (the original) and deletes the other (the race's
-extra copy). Deleting a categories row cascades to its budgets, budget_alerts
-and budget_suggestions rows (on delete cascade) -- nothing else references
-category_id by foreign key; category_match_rules stores the category as text,
-not an id.
+extra copy). The live budgets.category_id foreign key does NOT cascade (the
+first run of this script hit "violates foreign key constraint
+budgets_category_id_fkey" -- schema.sql's "on delete cascade" on that column
+doesn't match what's actually deployed), so this explicitly deletes the
+loser's dependent rows in budget_suggestions, budget_alerts and budgets
+before deleting the category itself. category_match_rules stores the
+category as text, not an id, so it's untouched either way.
 
 Run this BEFORE 020_categories_unique_per_user.sql -- that migration's unique
 index fails to create while duplicates exist. Requires SUPABASE_URL and
@@ -94,9 +97,31 @@ def main():
     for g in groups:
         for loser in g["losers"]:
             loser_id = loser["row"]["id"]
+            sugg = (
+                supabase.table("budget_suggestions")
+                .delete()
+                .eq("category_id", loser_id)
+                .execute()
+            )
+            alerts = (
+                supabase.table("budget_alerts")
+                .delete()
+                .eq("category_id", loser_id)
+                .execute()
+            )
+            buds = (
+                supabase.table("budgets")
+                .delete()
+                .eq("category_id", loser_id)
+                .execute()
+            )
             supabase.table("categories").delete().eq("id", loser_id).execute()
             deleted += 1
-            print(f"Deleted category {loser_id} (\"{g['name']}\")")
+            print(
+                f"Deleted category {loser_id} (\"{g['name']}\") -- "
+                f"{len(buds.data)} budgets, {len(alerts.data)} alerts, "
+                f"{len(sugg.data)} suggestions"
+            )
 
     print(f"\nDone. Deleted {deleted} duplicate categories row(s).")
 
