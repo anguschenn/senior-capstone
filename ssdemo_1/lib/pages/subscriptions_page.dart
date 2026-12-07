@@ -131,12 +131,29 @@ class SubscriptionsPage extends StatelessWidget {
                         title: sub.merchant,
                         subtitle:
                             'Renews ${shortDate(sub.effectiveNextChargeDate)} · ${sub.frequency}',
-                        trailing: Text(
-                          formatMoney(sub.amount, signed: false),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              formatMoney(sub.amount, signed: false),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            IconButton(
+                              key: ValueKey('remove-subscription-${sub.id}'),
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 20,
+                                color: c.muted,
+                              ),
+                              tooltip: 'Remove subscription',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () =>
+                                  _removeSubscription(context, sub),
+                            ),
+                          ],
                         ),
                         showChevron: false,
                       ),
@@ -162,6 +179,38 @@ class SubscriptionsPage extends StatelessWidget {
     );
     if (picked == null) return;
     await onAddSubscription(picked.tx, picked.frequency);
+  }
+
+  Future<void> _removeSubscription(
+    BuildContext context,
+    DetectedSubscription sub,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove subscription?'),
+        content: Text(
+          '${sub.merchant} won’t be tracked as a subscription anymore. '
+          'It won’t come back automatically even if it’s detected again — '
+          'you can always add it back manually.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm-remove-subscription'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onDismiss(sub.id);
   }
 }
 
