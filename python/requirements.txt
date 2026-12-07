@@ -1,7 +1,7 @@
 flask
 flask-cors
 python-dotenv
-plaid-python
+plaid-python>=46,<48
 supabase
 certifi
 gunicorn

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config/supabase_client.dart';
 import '../constants/app_constants.dart';
@@ -326,21 +327,40 @@ class CategoryService {
   ) async {
     final trimmed = name.trim();
     final key = normalizeCategoryKey(trimmed);
-    final rows = await AppSupabase.client
-        .from('categories')
-        .select('id,name')
-        .or('user_id.eq.$userId,user_id.is.null');
-    for (final row in (rows as List).whereType<Map<String, dynamic>>()) {
-      if (normalizeCategoryKey('${row['name'] ?? ''}') == key) {
-        return CategoryOption(id: '${row['id']}', name: '${row['name']}');
+    Future<CategoryOption?> findExisting() async {
+      final rows = await AppSupabase.client
+          .from('categories')
+          .select('id,name')
+          .or('user_id.eq.$userId,user_id.is.null');
+      for (final row in (rows as List).whereType<Map<String, dynamic>>()) {
+        if (normalizeCategoryKey('${row['name'] ?? ''}') == key) {
+          return CategoryOption(id: '${row['id']}', name: '${row['name']}');
+        }
       }
+      return null;
     }
-    final inserted = await AppSupabase.client
-        .from('categories')
-        .insert({'user_id': userId, 'name': trimmed, 'is_custom': true})
-        .select('id,name')
-        .single();
-    return CategoryOption(id: '${inserted['id']}', name: '${inserted['name']}');
+
+    final existing = await findExisting();
+    if (existing != null) return existing;
+    try {
+      final inserted = await AppSupabase.client
+          .from('categories')
+          .insert({'user_id': userId, 'name': trimmed, 'is_custom': true})
+          .select('id,name')
+          .single();
+      return CategoryOption(
+        id: '${inserted['id']}',
+        name: '${inserted['name']}',
+      );
+    } on PostgrestException catch (e) {
+      // A concurrent call created the same category between our check and
+      // our insert; idx_categories_user_id_name_unique rejected ours. Fetch
+      // what it created instead of failing the whole save.
+      if (e.code != '23505') rethrow;
+      final retried = await findExisting();
+      if (retried != null) return retried;
+      rethrow;
+    }
   }
 
   Future<List<CategoryOption>> ensureBaseCategories(String userId) async {
@@ -369,7 +389,16 @@ class CategoryService {
           for (final name in missingDefaults)
             {'user_id': userId, 'name': name, 'is_custom': false},
         ];
-        await AppSupabase.client.from('categories').insert(payload);
+        try {
+          await AppSupabase.client.from('categories').insert(payload);
+        } on PostgrestException catch (e) {
+          // A concurrent call (another tab, a hot-reload racing a real
+          // sync) already inserted these between our check and our insert;
+          // idx_categories_user_id_name_unique rejected the whole batch.
+          // That's fine: the re-query below sees whatever the other call
+          // created, so this just needs to not crash the sync over it.
+          if (e.code != '23505') rethrow;
+        }
       }
 
       final rows = await AppSupabase.client
