@@ -422,6 +422,29 @@ class DetectedSubscription {
     final lastDay = DateTime(first.year, first.month + 1, 0).day;
     return DateTime(first.year, first.month, math.min(from.day, lastDay));
   }
+
+  /// The next charge date after [lastChargeDate] for [frequency] — mirrors
+  /// subscription_detector.py's _next_charge_date, so a manually-added
+  /// subscription's guessed date lines up with what the detector itself
+  /// would compute once a second real charge confirms the pattern. Dropping
+  /// any time-of-day on [lastChargeDate] up front keeps the weekly branch
+  /// consistent with monthly/annual, which already return a clean midnight
+  /// date via _sameDayInMonth.
+  static DateTime computeNextChargeDate(
+    DateTime lastChargeDate,
+    String frequency,
+  ) {
+    final from = DateTime(
+      lastChargeDate.year,
+      lastChargeDate.month,
+      lastChargeDate.day,
+    );
+    return switch (frequency) {
+      'weekly' => from.add(const Duration(days: 7)),
+      'annual' => _sameDayInMonth(from, 12),
+      _ => _sameDayInMonth(from, 1),
+    };
+  }
 }
 
 // Aggregated summary metrics shown across multiple pages.

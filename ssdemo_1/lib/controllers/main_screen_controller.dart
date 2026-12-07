@@ -132,6 +132,46 @@ class MainScreenController extends ChangeNotifier {
     _notifyListenersSafe();
   }
 
+  /// Tracks [tx] as a subscription right away, instead of waiting for the
+  /// detector's 2+-charge requirement. Writing the real merchant name (rather
+  /// than a user-typed one) is what lets the detector fold a later, real
+  /// second charge into this same row instead of creating a duplicate.
+  Future<void> addSubscription(AppTransaction tx, String frequency) async {
+    final userId = AuthService.instance.currentUserId;
+    final merchant = tx.rawMerchantName.isNotEmpty
+        ? tx.rawMerchantName
+        : tx.name;
+    final nextChargeDate = DetectedSubscription.computeNextChargeDate(
+      tx.date,
+      frequency,
+    );
+    final id = await SubscriptionService.instance.addManual(
+      userId: userId,
+      accountId: tx.accountId.isNotEmpty ? tx.accountId : null,
+      merchant: merchant,
+      amount: tx.displayAmount,
+      frequency: frequency,
+      nextChargeDate: nextChargeDate,
+    );
+    // addManual reactivates an existing row (e.g. one already sitting in
+    // "Needs Review") rather than always inserting, so it can return an id
+    // already present here. Drop that stale entry first, or the merchant
+    // would render in both Needs Review and Confirmed at once.
+    liveSubscriptions = [
+      for (final s in liveSubscriptions)
+        if (s.id != id) s,
+      DetectedSubscription(
+        id: id,
+        merchant: merchant,
+        amount: tx.displayAmount,
+        nextChargeDate: nextChargeDate,
+        frequency: frequency,
+        needsConfirmation: false,
+      ),
+    ];
+    _notifyListenersSafe();
+  }
+
   void selectMonth(DateTime month) {
     selectedMonth = normalizedMonthOption(month);
     unawaited(_refreshServerBudgetProgress());

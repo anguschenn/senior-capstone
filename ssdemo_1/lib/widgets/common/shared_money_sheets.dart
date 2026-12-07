@@ -65,7 +65,9 @@ List<AppTransaction> linkablePurchases(
   return candidates;
 }
 
-Widget _sheetHeader(BuildContext context, String title, String subtitle) {
+/// A sheet's drag handle, title and subtitle — shared across the sheets in
+/// this file and [package:ssdemo_1/widgets/subscriptions/add_subscription_sheet.dart].
+Widget sheetHeader(BuildContext context, String title, String subtitle) {
   final c = context.colors;
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,14 +94,14 @@ Widget _sheetHeader(BuildContext context, String title, String subtitle) {
   );
 }
 
-const _sheetShape = RoundedRectangleBorder(
+const kMoneySheetShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
 );
 
 /// A list row on a card: the card is the row's Material, so its ink
 /// splash and check box show.
-class _CardTile extends StatelessWidget {
-  const _CardTile({required this.child});
+class CardTile extends StatelessWidget {
+  const CardTile({super.key, required this.child});
 
   final Widget child;
 
@@ -123,7 +125,7 @@ Future<AppTransaction?> showLinkPurchaseSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    shape: _sheetShape,
+    shape: kMoneySheetShape,
     builder: (sheetContext) {
       final c = sheetContext.colors;
       return DraggableScrollableSheet(
@@ -134,7 +136,7 @@ Future<AppTransaction?> showLinkPurchaseSheet({
           controller: scroll,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            _sheetHeader(
+            sheetHeader(
               sheetContext,
               'Link to a purchase',
               '${inflow.name} · ${dollars(inflow.displayAmount)} on '
@@ -156,7 +158,7 @@ Future<AppTransaction?> showLinkPurchaseSheet({
             for (final tx in purchases)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: _CardTile(
+                child: CardTile(
                   child: ListTile(
                     key: ValueKey('link-${tx.id}'),
                     onTap: () => Navigator.of(sheetContext).pop(tx),
@@ -194,7 +196,7 @@ Future<double?> showSplitPurchaseSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    shape: _sheetShape,
+    shape: kMoneySheetShape,
     builder: (_) => _SplitPurchaseSheet(purchase: purchase),
   );
 }
@@ -274,7 +276,7 @@ class _SplitPurchaseSheetState extends State<_SplitPurchaseSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sheetHeader(
+          sheetHeader(
             context,
             'Split with others',
             '${purchase.name} · ${dollars(purchase.displayAmount)}. It still '
@@ -399,7 +401,7 @@ Future<List<AppTransaction>?> showLinkPaymentSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    shape: _sheetShape,
+    shape: kMoneySheetShape,
     builder: (_) => _LinkPaymentsSheet(purchase: purchase, payments: payments),
   );
 }
@@ -439,7 +441,7 @@ class _LinkPaymentsSheetState extends State<_LinkPaymentsSheet> {
               controller: scroll,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               children: [
-                _sheetHeader(
+                sheetHeader(
                   context,
                   'Add a payback',
                   '${purchase.name} · ${dollars(purchase.displayAmount)} on '
@@ -460,7 +462,7 @@ class _LinkPaymentsSheetState extends State<_LinkPaymentsSheet> {
                 for (final tx in widget.payments)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: _CardTile(
+                    child: CardTile(
                       child: CheckboxListTile(
                         key: ValueKey('payment-${tx.id}'),
                         value: _picked.contains(tx.id),
@@ -590,7 +592,7 @@ Future<TransactionChoice?> showTransactionActionsSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    shape: _sheetShape,
+    shape: kMoneySheetShape,
     builder: (sheetContext) {
       final c = sheetContext.colors;
       return Padding(
@@ -599,7 +601,7 @@ Future<TransactionChoice?> showTransactionActionsSheet({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _sheetHeader(sheetContext, tx.name, summary),
+            sheetHeader(sheetContext, tx.name, summary),
             if (paybacks.isNotEmpty) ...[
               Text(
                 'PAID BACK BY',

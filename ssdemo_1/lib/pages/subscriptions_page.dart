@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../app/app_theme.dart';
 import '../models/app_models.dart';
+import '../services/category_service.dart';
 import '../utils/app_helpers.dart';
 import '../widgets/common/ui.dart';
+import '../widgets/subscriptions/add_subscription_sheet.dart';
 
 class SubscriptionsPage extends StatelessWidget {
   const SubscriptionsPage({
@@ -12,12 +14,17 @@ class SubscriptionsPage extends StatelessWidget {
     required this.monthlyTotal,
     required this.onConfirm,
     required this.onDismiss,
+    required this.transactions,
+    required this.onAddSubscription,
   });
 
   final List<DetectedSubscription> subscriptions;
   final double monthlyTotal;
   final void Function(String id) onConfirm;
   final void Function(String id) onDismiss;
+  final List<AppTransaction> transactions;
+  final Future<void> Function(AppTransaction tx, String frequency)
+  onAddSubscription;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +77,18 @@ class SubscriptionsPage extends StatelessWidget {
                     style: const TextStyle(fontSize: 13),
                   ),
                 ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('add-subscription-button'),
+                onPressed: () => _addSubscription(context),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add a subscription'),
               ),
             ),
           ),
@@ -130,6 +149,19 @@ class SubscriptionsPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _addSubscription(BuildContext context) async {
+    final excluded = CategoryService.confirmedSubscriptionMerchantsFrom(
+      subscriptions,
+    );
+    final picked = await showAddSubscriptionSheet(
+      context: context,
+      transactions: transactions,
+      excludedMerchants: excluded,
+    );
+    if (picked == null) return;
+    await onAddSubscription(picked.tx, picked.frequency);
   }
 }
 

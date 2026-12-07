@@ -428,6 +428,8 @@ class _MainScreenState extends State<MainScreen> {
         monthlyTotal: _monthlySubscriptionTotal(confirmedSubscriptions),
         onConfirm: c.confirmSubscription,
         onDismiss: c.dismissSubscription,
+        transactions: household.transactions,
+        onAddSubscription: c.addSubscription,
       ),
     ];
 
