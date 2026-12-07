@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ssdemo_1/app/app_theme.dart';
 import 'package:ssdemo_1/models/app_models.dart';
 import 'package:ssdemo_1/pages/subscriptions_page.dart';
 
@@ -40,6 +41,19 @@ Future<List<String>> _pump(
 }
 
 void main() {
+  testWidgets(
+    'the delete icon turns the "bad" color on hover, muted otherwise',
+    (tester) async {
+      await _pump(tester, [_sub('s1', 'Netflix')]);
+      final button = tester.widget<IconButton>(
+        find.byKey(const ValueKey('remove-subscription-s1')),
+      );
+      final resolveColor = button.style!.foregroundColor!;
+      expect(resolveColor.resolve({}), AppColors.light.muted);
+      expect(resolveColor.resolve({WidgetState.hovered}), AppColors.light.bad);
+    },
+  );
+
   testWidgets('a confirmed subscription shows a delete button', (tester) async {
     await _pump(tester, [_sub('s1', 'Netflix')]);
     expect(

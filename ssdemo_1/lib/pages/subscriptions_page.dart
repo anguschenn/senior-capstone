@@ -143,10 +143,18 @@ class SubscriptionsPage extends StatelessWidget {
                             ),
                             IconButton(
                               key: ValueKey('remove-subscription-${sub.id}'),
-                              icon: Icon(
+                              icon: const Icon(
                                 Icons.delete_outline_rounded,
                                 size: 20,
-                                color: c.muted,
+                              ),
+                              style: ButtonStyle(
+                                foregroundColor:
+                                    WidgetStateProperty.resolveWith(
+                                      (states) =>
+                                          states.contains(WidgetState.hovered)
+                                          ? c.bad
+                                          : c.muted,
+                                    ),
                               ),
                               tooltip: 'Remove subscription',
                               visualDensity: VisualDensity.compact,
