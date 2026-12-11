@@ -52,6 +52,7 @@ docker-compose.local*.yml
 .env
 node/.env
 .env.*
+!.env.example
 
 #vscode
 .vscode
