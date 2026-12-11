@@ -1,6 +1,6 @@
 # SmartSpend
 
-**Senior Capstone Project — Semester 1**
+**Senior Capstone Project (CSC 59866-67), Spring and Fall 2026**
 
 Developed by Angus Chen, Xinhang Yang, Abdur Khan, and Christopher Barbosa.
 
@@ -10,7 +10,7 @@ SmartSpend is a personal finance management application designed to give users a
 
 ---
 
-# Features — Work in Progress
+# Features
 
 **Multi-Account Overview**
 Connect multiple bank accounts through Plaid and view all your balances and recent activity from a single dashboard. Accounts are synced automatically so your data is always up to date.
@@ -47,7 +47,7 @@ An integrated AI chat assistant lets you ask natural language questions about yo
 # Folder Structure
 
 ```
-senior-capstone/
+src/
 ├── python/          # Flask backend — API routes, Plaid sync, AI assistant
 ├── ssdemo_1/        # Flutter frontend — UI, screens, and state management
 ├── db/              # Database schema and migration scripts
@@ -58,17 +58,55 @@ senior-capstone/
 
 # Running the App
 
-Both the backend and frontend require environment variables to be configured before running. Copy the provided `.env.example` files and fill in your own credentials.
+SmartSpend has two parts: the Flutter app (`ssdemo_1/`) and the Python backend (`python/`). The backend and the Supabase database are already hosted by us, so only the app needs to be built. You need Flutter 3.38 (stable channel, Dart 3.10) and Chrome.
 
-Once configured, start the Python backend server and then run the Flutter app targeting your preferred platform (web recommended for development).
+## 1. Build and run the app
+
+The submission includes `ssdemo_1/.env`, which points the app at our hosted backend and database. Keep it in `ssdemo_1/`.
+
+```bash
+cd ssdemo_1
+flutter pub get
+flutter build web                 # compile only; output in ssdemo_1/build/web
+flutter run -d chrome             # compile and open the app in Chrome
+```
+
+Sign up in the app, then link a bank from Wallet. The hosted backend sleeps when idle, so the first request after a while can take up to a minute.
+
+The app also builds for Android, iOS and macOS (`flutter build apk`, `flutter build ios`, `flutter build macos`).
+
+## 2. If `ssdemo_1/.env` is missing
+
+A copy from GitHub does not have it, because `.env` files are never committed. The build then stops with "No file or variants found for asset: .env". Create it from the example, and fill in the values from a team member to connect to our servers:
+
+```bash
+cd ssdemo_1
+cp .env.example .env              # Windows: copy .env.example .env
+```
+
+## 3. Tests
+
+```bash
+cd python
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt pytest
+.venv/bin/python -m pytest -q tests
+```
+
+```bash
+cd ssdemo_1
+flutter test
+```
+
+GitHub Actions runs the backend tests and `ruff` on every push to `main` and every pull request.
+
+## Settings to keep out of `ssdemo_1/.env`
 
 `ssdemo_1/.env` ships inside the app (on the web anyone can download it), so it only holds values the app needs anyway: the Supabase URL and anon key, the backend URL and its API key. Never put a password in it. To sign a test account in automatically while debugging, pass it at launch instead; the app refuses to start if `AUTO_LOGIN_EMAIL` or `AUTO_LOGIN_PASSWORD` is set in `.env`:
 
 ```bash
 flutter run --dart-define=AUTO_LOGIN_EMAIL=you@example.com --dart-define=AUTO_LOGIN_PASSWORD=...
 ```
-
-Refer to each subdirectory's README for more detailed setup instructions.
 
 ## Browser push notifications (Chrome)
 
@@ -79,7 +117,7 @@ Browser notifications are opt-in. The user enables them from **Wallet → Settin
 
    ```powershell
    cd python
-   .\venv\windows\Scripts\python.exe scripts\generate_vapid_keys.py
+   .venv\Scripts\python scripts\generate_vapid_keys.py   # macOS/Linux: .venv/bin/python scripts/generate_vapid_keys.py
    ```
 
    Copy the three printed settings into **`python/.env` only**. Replace the sample contact address with a real team contact. Never put the VAPID private key in `ssdemo_1/.env`, Flutter assets, source control, or a browser build. For production, configure these as backend-host environment variables instead.
@@ -90,7 +128,3 @@ Browser notifications are opt-in. The user enables them from **Wallet → Settin
 Budget alerts are queued after the backend recomputes budget insights. Subscription review and low-confidence or uncategorized transaction review notifications are queued after transaction sync. Each event is deduplicated and sent once per browser subscription. Notification text intentionally avoids amounts, merchant names, and other financial details because browser notifications can appear on a lock screen. Clicking a notification opens the relevant app tab; monthly reports open Cash Flow at the report month.
 
 For production, serve the Flutter web build over HTTPS and configure the backend CORS origin to the exact deployed web origin. Push subscriptions and queued notifications are protected by database RLS and are accessible only to the backend’s Supabase service-role key. The frontend still uses the Supabase publishable key.
-
----
-
-> **Note:** This project is currently in Semester 1 of a two-semester capstone. Many features are still under active development and this README will be updated as the project progresses into Semester 2.
